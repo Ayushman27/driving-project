@@ -47,7 +47,13 @@ Remove-Item Env:UI_TEST
 
 The API tests require a loopback PostgreSQL URL and create and remove a random isolated schema. They cover authentication, concurrent approvals, rejection, 15 days, profile isolation and edits, mismatched name and phone rejection, attendance, immutability, schedule changes, expiration, blocks, archives, cancellation, settings and logout. Time-sensitive tests move synthetic rows across dates. The optional Playwright run uses installed Edge on port 5187, captures desktop and mobile screenshots under .local and walks through student registration, database lookup, staff approval and the admin navigation at 390 px. Set BROWSER=chrome to use installed Chrome instead. These checks do not test the cloud deployment.
 
-## Deployment
+## Single Vercel project with Neon
+
+Import the repository with Root Directory set to the repository root (`./`), Vite preset, and no dashboard overrides for build or output. Never publish the server directory as static content. The root vercel.json builds dist and routes /api requests to the Express function in api/index.js. Keep server/index.js for standalone Node only.
+
+Set DATABASE_URL as a private production variable in Vercel. Set WEB_ORIGIN to the exact HTTPS site origin without a trailing slash, or use the automatic VERCEL_PROJECT_PRODUCTION_URL default. Do not set PORT. Run migrations and seed separately against Neon when provisioning or upgrading. Redeploy and check /api/health, /api/slots and the homepage. Attendance expiration runs on protected requests. Use a shared rate limiter for multiple instances.
+
+## Alternative deployment with Render
 
 1. Provision a separate Neon PostgreSQL database and keep its TLS connection string secret. Use a direct connection for migrations. Enable backups and test restoration before processing student data.
 2. Create a Render Node web service from this repository with Node 22.12+ or 24. Build with `npm ci --include=dev && npm run setup` and start with `npm start`. For stronger separation, run migrations and seeding as a release job with a migration role, build with `npm ci --include=dev && npx prisma generate`, and use a limited runtime database role. Set the health path to /api/health.

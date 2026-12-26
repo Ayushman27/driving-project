@@ -26,7 +26,10 @@ const app = express();
 export default app;
 app.disable("x-powered-by");
 const prod = process.env.NODE_ENV === "production",
-  origin = process.env.WEB_ORIGIN;
+  origin = process.env.WEB_ORIGIN ||
+    (process.env.VERCEL_PROJECT_PRODUCTION_URL
+      ? "https://" + process.env.VERCEL_PROJECT_PRODUCTION_URL
+      : undefined);
 if (prod && !origin?.startsWith("https://")) throw Error("Set WEB_ORIGIN");
 if (process.env.PROXY_HOPS)
   app.set("trust proxy", Number(process.env.PROXY_HOPS));
