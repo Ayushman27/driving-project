@@ -255,6 +255,31 @@ try {
     }),
     14,
   );
+  const payment = "admin/enrollments/" + c.id + "/paid";
+  await call(student, payment, {}, "patch", 401);
+  await call(admin, payment, {}, "patch");
+  await call(admin, payment, {}, "patch", 409);
+  const paid = (await call(student, "student/profile")).course.bill;
+  assert(paid.paidAt && Date.parse(paid.deleteAt) > Date.now() + 119 * 3600000);
+  await db.bill.update({
+    where: { enrollmentId: c.id },
+    data: { deleteAt: new Date(Date.now() - 1000) },
+  });
+  await call(other, "cleanup");
+  await refresh();
+  for (const model of ["attendance", "bill", "slotReservation"])
+    assert.equal(await db[model].count({ where: { enrollmentId: c.id } }), 0);
+  assert.equal(await db.enrollment.count({ where: { id: c.id } }), 0);
+  assert.equal(await db.student.count({ where: { id: c.studentId } }), 0);
+  assert.equal(
+    await db.bookingRequest.count({ where: { id: c.bookingRequestId } }),
+    0,
+  );
+  assert.equal(
+    await db.session.count({ where: { subject: c.bookingRequestId } }),
+    0,
+  );
+  assert.equal(await db.enrollment.count({ where: { id: course.id } }), 1);
   const previous = process.env.ADMIN_PASSWORD,
     newPassword = randomUUID();
   const credentials = {

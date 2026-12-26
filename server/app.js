@@ -28,10 +28,14 @@ app.disable("x-powered-by");
 const prod = process.env.NODE_ENV === "production";
 const configuredOrigin = process.env.WEB_ORIGIN?.trim().replace(/\/$/, "");
 const productionHost = process.env.VERCEL_PROJECT_PRODUCTION_URL;
-const origin = prod && !configuredOrigin?.startsWith("https://") && productionHost
-  ? "https://" + productionHost
-  : configuredOrigin;
-if (prod && (!origin?.startsWith("https://") || new URL(origin).origin !== origin))
+const origin =
+  prod && !configuredOrigin?.startsWith("https://") && productionHost
+    ? "https://" + productionHost
+    : configuredOrigin;
+if (
+  prod &&
+  (!origin?.startsWith("https://") || new URL(origin).origin !== origin)
+)
   throw Error("Set WEB_ORIGIN to the HTTPS site origin");
 if (process.env.PROXY_HOPS)
   app.set("trust proxy", Number(process.env.PROXY_HOPS));
@@ -81,6 +85,12 @@ async function authorize(req, role) {
 }
 const router = express.Router();
 app.use("/api", router);
+// On the root deployment this also runs for the daily Vercel cron request.
+// No caller can select a student, change the cutoff or see deletion counts.
+router.get("/cleanup", async (req, res) => {
+  await db.$queryRaw`SELECT purge_completed_courses()`;
+  res.json({ data: "ok" });
+});
 router.get("/health", async (req, res) => {
   await db.$queryRaw`SELECT 1`;
   res.json({ data: "ok" });
@@ -99,6 +109,7 @@ get(
     (await db.settings.findUnique({ where: { id: "school" } }))?.data || {},
 );
 get("/slots/availability", async (req) => {
+  await db.$queryRaw`SELECT purge_completed_courses()`;
   const start = date.parse(req.query.date || now().slice(0, 10));
   if (req.query.exclude || req.query.end) await authorize(req, "admin");
   return availability(
@@ -162,6 +173,7 @@ post(
 post(
   "/students/verify",
   async (req, res) => {
+    await db.$queryRaw`SELECT purge_completed_courses()`;
     const { fullName, phoneNumber } = z
       .object({ fullName: name, phoneNumber: phone })
       .strict()
@@ -185,8 +197,8 @@ post(
 );
 for (const role of ["student", "admin"]) {
   router.use("/" + role, async (req, res, next) => {
-    req.subject = await authorize(req, role);
     await refresh();
+    req.subject = await authorize(req, role);
     next();
   });
   post("/" + role + "/logout", async (req, res) => {
@@ -486,6 +498,19 @@ function action(path, fn, method = "patch") {
     }),
   );
 }
+action("enrollments/:id/paid", async (tx, id) => {
+  const bill = await tx.bill.findUniqueOrThrow({ where: { enrollmentId: id } });
+  ensure(
+    !bill.paidAt && bill.deleteAt > new Date(),
+    "Bill already paid or expired",
+  );
+  const paidAt = new Date();
+  await tx.bill.update({ where: { id: bill.id }, data: { paidAt } });
+  return [
+    { paid: false },
+    { paidAt: paidAt.toISOString(), amount: bill.amount },
+  ];
+});
 action("attendance/:id/present", async (tx, id, body, adminId) => {
   z.object({}).strict().parse(body);
   const prior = await tx.attendance.findUniqueOrThrow({

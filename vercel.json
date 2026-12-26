@@ -4,6 +4,7 @@
   "installCommand": "npm ci --include=dev",
   "buildCommand": "npx prisma generate && npm run build",
   "outputDirectory": "dist",
+  "crons": [{ "path": "/api/cleanup", "schedule": "0 19 * * *" }],
   "rewrites": [
     { "source": "/api/:path*", "destination": "/api" }
   ]

@@ -185,6 +185,19 @@ export async function browserTest(app) {
       await db.enrollment.count({ where: { status: "Completed" } }),
       1,
     );
+    await click("Logout");
+    for (let i = 0; i < 3; i++) await click("Profile");
+    await click("Admin Login");
+    await fill("password", process.env.ADMIN_PASSWORD);
+    await click("Login");
+    await click("Completed Students");
+    await check("Completed Students");
+    page.once("dialog", (d) => d.accept());
+    await click("Confirm payment");
+    await page.getByText("Bill Paid", { exact: true }).waitFor();
+    const download = page.waitForEvent("download");
+    await click("Download PDF");
+    await (await download).saveAs(".local/receipt.pdf");
     assert.deepEqual(errors, []);
     console.log("Browser checks passed");
   } catch (e) {

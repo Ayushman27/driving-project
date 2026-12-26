@@ -17,12 +17,14 @@ import {
 } from "./ui";
 import { Details, Form, History, count } from "./student";
 import dayjs from "dayjs";
+import { Completed } from "./billing";
 const pages = [
   "Dashboard",
   "Booking Requests",
   "All Students",
   "Slot Management",
   "Attendance Records",
+  "Completed Students",
   "Settings",
 ];
 function Filter({ label, options, value, set }) {
@@ -695,9 +697,10 @@ export default function Admin({ run, logout }) {
             <Table headers={headings} rows={rows} />
           </>
         )}
-        {page === 5 && <Settings key={version} act={act} run={run} />}
+        {page === 5 && <Completed students={students} act={act} />}
+        {page === 6 && <Settings key={version} act={act} run={run} />}
       </section>
-      {modal && (
+      {modal && (modal.b || students.some((c) => c.id === modal.c.id)) && (
         <Modal title={modal.title} close={() => open(null)}>
           {modal.b ? (
             <Review b={modal.b} act={act} />

@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { DownloadBill } from "./billing";
 import {
   Slots,
   Wait,
@@ -205,7 +206,7 @@ export function History({ c, check, enteredToday, markPresent }) {
       {c.bill && (
         <article className="bill rounded-xl border border-slate-200 p-5 space-y-3">
           <div className="row justify-between">
-            <h2>Training bill</h2>
+            <h2>{c.bill.paidAt ? "Bill Paid" : "Course bill"}</h2>
             <strong>#{String(c.bill.id).padStart(6, "0")}</strong>
           </div>
           <h3>Padmalaya Driving Training School</h3>
@@ -216,9 +217,16 @@ export function History({ c, check, enteredToday, markPresent }) {
           <p>Student ID {c.bill.studentCode}</p>
           <div className="row justify-between border-y py-4">
             <strong>Driving course · 15 sessions completed</strong>
-            <h2>₹{c.bill.amount.toLocaleString("en-IN")}</h2>
+            <div>
+              {c.bill.paidAt ? "Amount paid" : "Amount due"}
+              <h2>₹{c.bill.amount.toLocaleString("en-IN")}</h2>
+            </div>
           </div>
-          <button onClick={() => window.print()}>Print / Save PDF</button>
+          <p>
+            Download before {stamp(c.bill.deleteAt)} IST. Your course records
+            will then be deleted.
+          </p>
+          <DownloadBill course={c} />
         </article>
       )}
       {check &&

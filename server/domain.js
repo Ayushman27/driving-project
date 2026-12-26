@@ -115,6 +115,7 @@ export async function validateSlot(tx, start, id, end, exclude) {
   );
 }
 export async function refresh() {
+  await db.$queryRaw`SELECT purge_completed_courses()`;
   await db.$executeRawUnsafe(
     `UPDATE "Attendance" SET status='Absent',"updatedAt"=now() WHERE status='Pending' AND "scheduledDate" < (now() AT TIME ZONE 'Asia/Kolkata')::date::text`,
   );

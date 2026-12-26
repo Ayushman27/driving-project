@@ -48,3 +48,5 @@ Use YYYY-MM-DD for dates and slot IDs such as 05:00 and 14:30 for IST starts. Th
 | PATCH /admin/settings | address, contact, fees, logo as strings |
 | GET /admin/audit-logs | Actions, before and after values and timestamps |
 | POST /admin/logout | Revoke session |
+
+PATCH /api/admin/enrollments/:id/paid accepts an empty object and records full payment once. Bill data includes paidAt and deleteAt. GET /api/cleanup only removes due completed records using database time and accepts no cutoff or record IDs.

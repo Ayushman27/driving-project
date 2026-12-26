@@ -169,6 +169,8 @@ model Settings {
 }
 
 model Bill {
+  paidAt       DateTime?  @db.Timestamptz
+  deleteAt     DateTime   @default(dbgenerated("(now() + '120:00:00'::interval)")) @db.Timestamptz
   id           Int        @id @default(autoincrement())
   enrollmentId String     @unique
   course       Enrollment @relation(fields: [enrollmentId], references: [id])
@@ -176,4 +178,6 @@ model Bill {
   studentCode  String
   issuedAt     DateTime   @db.Timestamptz
   amount       Int        @default(4000)
+
+  @@index([deleteAt])
 }
