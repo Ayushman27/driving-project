@@ -25,12 +25,14 @@ import {
 const app = express();
 export default app;
 app.disable("x-powered-by");
-const prod = process.env.NODE_ENV === "production",
-  origin = process.env.WEB_ORIGIN ||
-    (process.env.VERCEL_PROJECT_PRODUCTION_URL
-      ? "https://" + process.env.VERCEL_PROJECT_PRODUCTION_URL
-      : undefined);
-if (prod && !origin?.startsWith("https://")) throw Error("Set WEB_ORIGIN");
+const prod = process.env.NODE_ENV === "production";
+const configuredOrigin = process.env.WEB_ORIGIN?.trim().replace(/\/$/, "");
+const productionHost = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+const origin = prod && !configuredOrigin?.startsWith("https://") && productionHost
+  ? "https://" + productionHost
+  : configuredOrigin;
+if (prod && (!origin?.startsWith("https://") || new URL(origin).origin !== origin))
+  throw Error("Set WEB_ORIGIN to the HTTPS site origin");
 if (process.env.PROXY_HOPS)
   app.set("trust proxy", Number(process.env.PROXY_HOPS));
 const limit = (max, windowMs = 60000) =>
