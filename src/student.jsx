@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { DownloadBill } from "./billing";
+import { DownloadBill, PaidLabel } from "./billing";
 import {
   Slots,
   Wait,
@@ -206,7 +206,7 @@ export function History({ c, check, enteredToday, markPresent }) {
       {c.bill && (
         <article className="bill rounded-xl border border-slate-200 p-5 space-y-3">
           <div className="row justify-between">
-            <h2>{c.bill.paidAt ? "Bill Paid" : "Course bill"}</h2>
+            <h2>{c.bill.paidAt ? <PaidLabel /> : "Course bill"}</h2>
             <strong>#{String(c.bill.id).padStart(6, "0")}</strong>
           </div>
           <h3>Padmalaya Driving Training School</h3>

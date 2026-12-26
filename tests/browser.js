@@ -198,6 +198,14 @@ export async function browserTest(app) {
     const download = page.waitForEvent("download");
     await click("Download PDF");
     await (await download).saveAs(".local/receipt.pdf");
+    await click("Logout");
+    await page.getByText("See My Details", { exact: true }).click();
+    await identity();
+    await click("View My Details");
+    await page
+      .getByRole("heading", { name: "Bill Paid" })
+      .locator("svg")
+      .waitFor();
     assert.deepEqual(errors, []);
     console.log("Browser checks passed");
   } catch (e) {

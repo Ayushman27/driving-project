@@ -1,5 +1,13 @@
 import React, { useState, useEffect } from "react";
-import { Download } from "lucide-react";
+import { CircleCheck, Download } from "lucide-react";
+export function PaidLabel() {
+  return (
+    <span className="inline-flex items-center gap-2 text-emerald-700">
+      <CircleCheck aria-hidden="true" />
+      Bill Paid
+    </span>
+  );
+}
 import { api, stamp, fmt, Table } from "./ui";
 
 export function DownloadBill({ course }) {
@@ -88,7 +96,9 @@ export function Completed({ students, act }) {
           </>,
           fmt(stamp(c.bill.issuedAt).split(" ")[0]),
           c.bill.paidAt ? (
-            <span className="badge Present">Bill Paid</span>
+            <span className="badge Present">
+              <PaidLabel />
+            </span>
           ) : (
             <button
               className="ghost"

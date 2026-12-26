@@ -70,20 +70,38 @@ export async function downloadBill(c, school) {
     y: 175,
     width: 507,
     height: 75,
-    color: rgb(0.93, 0.96, 0.99),
+    color: paid ? rgb(0.91, 0.98, 0.94) : rgb(0.93, 0.96, 0.99),
   });
   line(paid ? "Amount paid" : "Amount due", 205, 15, 62, bold);
   line("INR " + b.amount.toLocaleString("en-IN") + ".00", 204, 20, 395, bold);
-  line(
-    paid
-      ? "Payment confirmed on " + date(b.paidAt) + " (IST)"
-      : "Payment has not been confirmed.",
-    144,
-    12,
-    44,
-    normal,
-    muted,
-  );
+  if (paid) {
+    const green = rgb(0.02, 0.47, 0.3);
+    page.drawCircle({ x: 54, y: 148, size: 9, color: green });
+    const joint = { x: 53, y: 145 };
+    page.drawLine({
+      start: { x: 49.5, y: 148.5 },
+      end: joint,
+      thickness: 2,
+      color: white,
+    });
+    page.drawLine({
+      start: joint,
+      end: { x: 59, y: 151 },
+      thickness: 2,
+      color: white,
+    });
+    line("Bill Paid", 143, 14, 71, bold, green);
+    line(
+      "Payment confirmed on " + date(b.paidAt) + " (IST)",
+      121,
+      12,
+      44,
+      normal,
+      muted,
+    );
+  } else {
+    line("Payment has not been confirmed.", 144, 12, 44, normal, muted);
+  }
   line("Padmalaya Driving Training School", 49, 11, 44, bold);
   const url = URL.createObjectURL(
     new Blob([await doc.save()], { type: "application/pdf" }),
