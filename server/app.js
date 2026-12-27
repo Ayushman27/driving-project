@@ -407,7 +407,12 @@ get("/admin/dashboard", async () => {
     where: { blockedDate: today },
   });
   const days = students.flatMap((c) =>
-    c.days.filter((d) => d.scheduledDate === today && d.status === "Reserved"),
+    c.days.filter(
+      (d) =>
+        d.scheduledDate === today &&
+        d.status === "Reserved" &&
+        c.status === "Active",
+    ),
   );
   const count = (items, status) =>
     items.filter((i) => i.status === status).length;
@@ -459,7 +464,7 @@ get("/admin/schedule", async (req) => {
   const scheduledDate = date.parse(req.query.date);
   return {
     days: await db.slotReservation.findMany({
-      where: { scheduledDate, status: "Reserved" },
+      where: { scheduledDate, status: "Reserved", course: { status: "Active" } },
       include: {
         course: { include: { student: true } },
         entry: true,

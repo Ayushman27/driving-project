@@ -341,10 +341,12 @@ function Timetable({ act, view, students, version }) {
           ))}
           {Array.from({ length: start.daysInMonth() }, (_, i) => {
             const d = start.add(i, "day").format("YYYY-MM-DD"),
-              n = students.filter((c) =>
-                c.days.some(
-                  (r) => r.scheduledDate === d && r.status === "Reserved",
-                ),
+              n = students.filter(
+                (c) =>
+                  c.status === "Active" &&
+                  c.days.some(
+                    (r) => r.scheduledDate === d && r.status === "Reserved",
+                  ),
               ).length;
             return (
               <button
@@ -541,7 +543,9 @@ export default function Admin({ run, logout }) {
     .flatMap((c) => c.days.map((d) => ({ ...d, c })))
     .filter((d) =>
       page === 0
-        ? d.scheduledDate === today() && d.status === "Reserved"
+        ? d.scheduledDate === today() &&
+          d.status === "Reserved" &&
+          d.c.status === "Active"
         : match(d.c.student) &&
           within(d.scheduledDate) &&
           (!shift || d.slot.shift === shift) &&

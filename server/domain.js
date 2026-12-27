@@ -78,6 +78,7 @@ export async function availability(tx, start, end = add(start, 14), exclude) {
         where: {
           scheduledDate: range,
           status: "Reserved",
+          course: { status: "Active" },
           ...(exclude ? { enrollmentId: { not: exclude } } : {}),
         },
         select: { id: true },

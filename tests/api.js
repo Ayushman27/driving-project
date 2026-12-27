@@ -203,6 +203,39 @@ try {
     1,
   );
   assert.equal(await db.bill.count({ where: { enrollmentId: c.id } }), 1);
+  // Upcoming reserved slots must be released immediately on completion so others can book them.
+  assert.equal(
+    await db.slotReservation.count({
+      where: {
+        enrollmentId: c.id,
+        status: "Reserved",
+        scheduledDate: { gte: add(date, 1) },
+      },
+    }),
+    0,
+  );
+  assert.equal(
+    (await call(other, "slots/availability?date=" + add(date, 1))).find(
+      (s) => s.id === "14:00",
+    ).status,
+    "Available",
+  );
+  const reused = await call(other, "bookings", {
+    fullName: "Next Student",
+    phoneNumber: "7654321098",
+    date: add(date, 1),
+    slot: "14:00",
+    address: "Next address",
+  });
+  const reusedBooking = (await call(admin, "admin/bookings")).find(
+    (b) => b.requestCode === reused.requestCode,
+  );
+  await call(
+    admin,
+    "admin/bookings/" + reusedBooking.id + "/approve",
+    {},
+    "patch",
+  );
   await call(admin, "admin/enrollments/" + c.id + "/archive", {}, "patch");
   await call(other, "student/select", { id: c.bookingRequestId }, "post", 403);
   await call(
