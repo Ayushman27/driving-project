@@ -93,7 +93,7 @@ export const Badge = ({ value }) => (
   <span className={"badge " + value}>{value}</span>
 );
 export const shifts = ["Morning", "Evening"];
-export function Slots({ date, onDate, slot, select, end, exclude }) {
+export function Slots({ date, onDate, slot, select, end, exclude, plain }) {
   const [shift, set] = useState(slot >= "14" ? "Evening" : "Morning");
   const [slots, err] = useData(
     "slots/availability?date=" +
@@ -147,8 +147,13 @@ export function Slots({ date, onDate, slot, select, end, exclude }) {
             .map((s) => (
               <button
                 key={s.id}
-                title={s.status}
-                className={"slot " + (slot === s.id ? "Selected" : s.status)}
+                title={plain ? undefined : s.status}
+                className={[
+                  "slot",
+                  slot === s.id ? "Selected" : plain ? "" : s.status,
+                ]
+                  .filter(Boolean)
+                  .join(" ")}
                 disabled={["Unavailable", "Booked"].includes(s.status)}
                 onClick={() => select(s.id)}
               >
@@ -157,13 +162,15 @@ export function Slots({ date, onDate, slot, select, end, exclude }) {
             ))}
         </div>
       )}
-      <div className="row text-xs">
-        {["Available", "Booked", "Pending", "Unavailable", "Selected"].map(
-          (value) => (
-            <Badge key={value} value={value} />
-          ),
-        )}
-      </div>
+      {!plain && (
+        <div className="row text-xs">
+          {["Available", "Booked", "Pending", "Unavailable", "Selected"].map(
+            (value) => (
+              <Badge key={value} value={value} />
+            ),
+          )}
+        </div>
+      )}
     </>
   );
 }

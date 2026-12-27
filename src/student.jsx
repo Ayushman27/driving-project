@@ -116,7 +116,7 @@ export function Booking({ initial, run, close }) {
           }}
         >
           <Form {...{ p, set }} />
-          <button>Continue</button>
+          <button>Register</button>
         </form>
       ) : step === 2 ? (
         <>

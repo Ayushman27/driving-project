@@ -192,7 +192,7 @@ function App() {
                   <Sun />5 AM – 11 AM <Sunset />2 PM – 6 PM
                 </div>
               </div>
-              <Slots {...{ date, onDate, slot, select }} />
+              <Slots {...{ date, onDate, slot, select }} plain />
               {slot && (
                 <button onClick={() => open("New Booking")}>
                   Book selected slot <ArrowRight />

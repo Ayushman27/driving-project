@@ -58,7 +58,7 @@ export async function browserTest(app) {
     };
     await identity();
     await fill("address", "Test street");
-    await click("Continue");
+    await click("Register");
     await page.locator("[role=dialog] .slot.Available").first().click();
     await check("New Booking");
     await click("Review booking");
