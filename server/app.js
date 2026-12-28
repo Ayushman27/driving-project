@@ -26,17 +26,52 @@ const app = express();
 export default app;
 app.disable("x-powered-by");
 const prod = process.env.NODE_ENV === "production";
-const configuredOrigin = process.env.WEB_ORIGIN?.trim().replace(/\/$/, "");
-const productionHost = process.env.VERCEL_PROJECT_PRODUCTION_URL;
-const origin =
-  prod && !configuredOrigin?.startsWith("https://") && productionHost
-    ? "https://" + productionHost
-    : configuredOrigin;
+const trustedProductionOrigins = [
+  "https://padmalaya.online",
+  "https://www.padmalaya.online",
+  "https://padmalayadl.vercel.app",
+];
+const parseOrigins = (raw) =>
+  (raw || "")
+    .split(",")
+    .map((entry) => entry.trim().replace(/\/$/, ""))
+    .filter(Boolean);
+const isExactHttpsOrigin = (value) => {
+  try {
+    return value.startsWith("https://") && new URL(value).origin === value;
+  } catch {
+    return false;
+  }
+};
+const isLocalOrigin = (value) =>
+  value === "http://localhost:5173" || value === "http://127.0.0.1:5173";
+const configuredOrigins = parseOrigins(process.env.WEB_ORIGIN);
+const productionHost = process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim()
+  .replace(/^https?:\/\//, "")
+  .replace(/\/$/, "");
 if (
   prod &&
-  (!origin?.startsWith("https://") || new URL(origin).origin !== origin)
+  configuredOrigins.some(
+    (value) =>
+      !isExactHttpsOrigin(value) && !(productionHost && isLocalOrigin(value)),
+  )
 )
-  throw Error("Set WEB_ORIGIN to the HTTPS site origin");
+  throw Error("Set WEB_ORIGIN to valid HTTPS site origins");
+const allowedOrigins = new Set(
+  prod
+    ? [
+        ...trustedProductionOrigins,
+        ...configuredOrigins.filter(isExactHttpsOrigin),
+        ...(productionHost && isExactHttpsOrigin("https://" + productionHost)
+          ? ["https://" + productionHost]
+          : []),
+      ]
+    : configuredOrigins.length
+      ? configuredOrigins
+      : ["http://localhost:5173"],
+);
+const isAllowedOrigin = (value) =>
+  typeof value === "string" && allowedOrigins.has(value);
 if (process.env.PROXY_HOPS)
   app.set("trust proxy", Number(process.env.PROXY_HOPS));
 const limit = (max, windowMs = 60000) =>
@@ -47,18 +82,20 @@ const limit = (max, windowMs = 60000) =>
   });
 app.use(
   helmet(),
-  cors({ origin: origin || "http://localhost:5173", credentials: true }),
+  cors({ origin: [...allowedOrigins], credentials: true }),
   limit(180),
   express.json({ limit: "12kb" }),
   (req, res, next) => {
     res.set("Cache-Control", "no-store");
-    if (req.method !== "GET")
+    if (req.method !== "GET") {
+      const requestOrigin = req.get("origin");
       ensure(
         req.get("X-Padmalaya") === "1" &&
-          (!req.get("origin") || req.get("origin") === origin),
+          (!requestOrigin || isAllowedOrigin(requestOrigin)),
         "Invalid origin",
         403,
       );
+    }
     next();
   },
 );
