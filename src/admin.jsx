@@ -41,28 +41,30 @@ function Filter({ label, options, value, set }) {
     </select>
   );
 }
-function csv(rows, filename = "students.csv") {
-  const text = rows
-    .map((row) =>
-      row
-        .map(
-          (v) =>
-            '"' +
-            String(v)
-              .replace(/^[\s=+@-]/, "'$&")
-              .replaceAll('"', '""') +
-            '"',
-        )
-        .join(","),
-    )
-    .join("\r\n");
-  const link = document.createElement("a");
-  link.href = URL.createObjectURL(
-    new Blob(["\ufeff" + text], { type: "text/csv" }),
+async function exportStudents(students) {
+  const { default: writeXlsxFile } = await import("write-excel-file/browser");
+  const headers = ["Name", "Phone number", "Starting date", "Address"];
+  const body = students.map((c) => [
+    c.student.fullName || "",
+    c.student.phoneNumber || "",
+    fmt(c.startDate),
+    c.student.address || "",
+  ]);
+  const columns = headers.map((header, i) => ({
+    width: Math.min(
+      Math.max(header.length, ...body.map((r) => String(r[i]).length)) + 4,
+      60,
+    ),
+  }));
+  const rows = [
+    headers.map((value) => ({ value, type: String, fontWeight: "bold" })),
+    ...body.map((r) =>
+      r.map((value) => ({ value: String(value), type: String })),
+    ),
+  ];
+  await writeXlsxFile(rows, { sheet: "Approved Students", columns }).toFile(
+    "students.xlsx",
   );
-  link.download = filename;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 }
 function Review({ b, act }) {
   const [date, onDate] = useState(b.requestedStartDate),
@@ -653,30 +655,24 @@ export default function Admin({ run, logout }) {
                 ? c.archived
                 : !c.archived && (!status || status === c.status)),
           );
-          const approvedStudents = visibleStudents.filter((c) =>
-            ["Active", "Completed"].includes(c.status),
+          const approvedStudents = students.filter(
+            (c) =>
+              ["Active", "Completed"].includes(c.status) &&
+              match(c.student) &&
+              within(c.startDate, c.endDate) &&
+              (!shift || c.slot.shift === shift) &&
+              (status === "Archived"
+                ? c.archived
+                : !status || status === c.status),
           );
           return (
             <>
               <div className="row">
                 <button
                   disabled={!approvedStudents.length}
-                  onClick={() =>
-                    csv(
-                      [
-                        ["Name", "Phone number", "Starting date", "Address"],
-                        ...approvedStudents.map((c) => [
-                          c.student.fullName,
-                          c.student.phoneNumber,
-                          fmt(c.startDate),
-                          c.student.address,
-                        ]),
-                      ],
-                      "students.csv",
-                    )
-                  }
+                  onClick={() => run(() => exportStudents(approvedStudents))}
                 >
-                  Export CSV
+                  Export Excel
                 </button>
               </div>
               <Table
