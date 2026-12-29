@@ -605,7 +605,7 @@ export default function Admin({ run, logout }) {
         )}
         {page === 1 && (
           <div className="row" role="group" aria-label="Booking status">
-            {["Pending", "Approved", "Rejected"].map((state) => (
+            {["Pending", "Approved", "Cancelled", "Rejected"].map((state) => (
               <button
                 key={state}
                 aria-pressed={bookingStatus === state}

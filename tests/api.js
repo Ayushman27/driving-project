@@ -288,6 +288,21 @@ try {
     }),
     14,
   );
+  assert.equal(
+    (await db.bookingRequest.findUnique({ where: { id: course.bookingRequestId } }))
+      .status,
+    "Cancelled",
+  );
+  assert.equal(
+    await db.slotReservation.count({
+      where: {
+        enrollmentId: course.id,
+        status: "Reserved",
+        scheduledDate: { gt: today },
+      },
+    }),
+    0,
+  );
   const payment = "admin/enrollments/" + c.id + "/paid";
   await call(student, payment, {}, "patch", 401);
   await call(admin, payment, {}, "patch");

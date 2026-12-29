@@ -636,11 +636,29 @@ for (const op of ["cancel", "archive", "change-slot"])
       where: { id: { in: ids } },
       data: cancel ? { status: "Cancelled" } : { slotId: p.slot },
     });
-    if (cancel)
+    if (cancel) {
       await tx.attendance.updateMany({
         where: { reservationId: { in: ids } },
         data: { status: "Cancelled" },
       });
+      const releaseIds = c.days
+        .filter(
+          (d) =>
+            d.status === "Reserved" &&
+            !ids.includes(d.id) &&
+            d.scheduledDate + " " + d.slotId > now(),
+        )
+        .map((d) => d.id);
+      if (releaseIds.length)
+        await tx.slotReservation.updateMany({
+          where: { id: { in: releaseIds } },
+          data: { status: "Released" },
+        });
+      await tx.bookingRequest.update({
+        where: { id: c.bookingRequestId },
+        data: { status: "Cancelled", reviewedAt: new Date() },
+      });
+    }
     await tx.enrollment.update({
       where: { id },
       data: cancel ? { status: "Cancelled" } : { currentSlotId: p.slot },

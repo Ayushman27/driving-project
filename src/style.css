@@ -349,7 +349,8 @@ h1 span {
 }
 .Booked,
 .Absent,
-.Rejected {
+.Rejected,
+.Cancelled {
   background: #fff0f0;
   color: #b22939;
   border-color: #fecaca;
