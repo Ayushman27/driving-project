@@ -41,7 +41,7 @@ function Filter({ label, options, value, set }) {
     </select>
   );
 }
-function csv(rows) {
+function csv(rows, filename = "students.csv") {
   const text = rows
     .map((row) =>
       row
@@ -60,7 +60,7 @@ function csv(rows) {
   link.href = URL.createObjectURL(
     new Blob(["\ufeff" + text], { type: "text/csv" }),
   );
-  link.download = "attendance.csv";
+  link.download = filename;
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 }
@@ -643,33 +643,60 @@ export default function Admin({ run, logout }) {
               ])}
           />
         )}
-        {page === 2 && (
-          <Table
-            headers="Student ID|Name|Mobile|Shift|Time|Start|End|Present|Status|Actions"
-            rows={students
-              .filter(
-                (c) =>
-                  match(c.student) &&
-                  within(c.startDate, c.endDate) &&
-                  (!shift || c.slot.shift === shift) &&
-                  (status === "Archived"
-                    ? c.archived
-                    : !c.archived && (!status || status === c.status)),
-              )
-              .map((c) => [
-                c.student.studentCode,
-                c.student.fullName,
-                c.student.phoneNumber,
-                c.slot.shift,
-                range(c.slot),
-                fmt(c.startDate),
-                fmt(c.endDate),
-                count(c, "Present") + "/15",
-                <Badge value={c.status} />,
-                <button onClick={() => view(c)}>View Student</button>,
-              ])}
-          />
-        )}
+        {page === 2 && (() => {
+          const visibleStudents = students.filter(
+            (c) =>
+              match(c.student) &&
+              within(c.startDate, c.endDate) &&
+              (!shift || c.slot.shift === shift) &&
+              (status === "Archived"
+                ? c.archived
+                : !c.archived && (!status || status === c.status)),
+          );
+          const approvedStudents = visibleStudents.filter((c) =>
+            ["Active", "Completed"].includes(c.status),
+          );
+          return (
+            <>
+              <div className="row">
+                <button
+                  disabled={!approvedStudents.length}
+                  onClick={() =>
+                    csv(
+                      [
+                        ["Name", "Phone number", "Starting date", "Address"],
+                        ...approvedStudents.map((c) => [
+                          c.student.fullName,
+                          c.student.phoneNumber,
+                          fmt(c.startDate),
+                          c.student.address,
+                        ]),
+                      ],
+                      "students.csv",
+                    )
+                  }
+                >
+                  Export CSV
+                </button>
+              </div>
+              <Table
+                headers="Student ID|Name|Mobile|Shift|Time|Start|End|Present|Status|Actions"
+                rows={visibleStudents.map((c) => [
+                  c.student.studentCode,
+                  c.student.fullName,
+                  c.student.phoneNumber,
+                  c.slot.shift,
+                  range(c.slot),
+                  fmt(c.startDate),
+                  fmt(c.endDate),
+                  count(c, "Present") + "/15",
+                  <Badge value={c.status} />,
+                  <button onClick={() => view(c)}>View Student</button>,
+                ])}
+              />
+            </>
+          );
+        })()}
         {page === 3 && <Timetable {...{ act, view, students, version }} />}
         {page === 4 && (
           <>
@@ -682,9 +709,6 @@ export default function Admin({ run, logout }) {
                 }}
               >
                 {wise ? "Daily view" : "Group by student"}
-              </button>
-              <button onClick={() => csv([headings.split("|"), ...rows])}>
-                Export CSV
               </button>
               <strong>
                 Attendance{" "}
