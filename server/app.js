@@ -666,6 +666,43 @@ for (const op of ["cancel", "archive", "change-slot"])
     return [days, { start, slot: cancel ? "Cancelled" : p.slot }];
   });
 action(
+  "enrollments/:id",
+  async (tx, id, body, adminId) => {
+    const c = await tx.enrollment.findUniqueOrThrow({
+      where: { id },
+      include: { student: true },
+    });
+    await tx.$queryRaw`SELECT set_config('padmalaya.deleting_admin',${adminId},true)`;
+    await tx.$queryRaw`SELECT set_config('padmalaya.deleting_enrollment',${id},true)`;
+    await tx.session.deleteMany({
+      where: { role: "student", subject: c.bookingRequestId },
+    });
+    await tx.attendance.deleteMany({ where: { enrollmentId: id } });
+    await tx.slotReservation.deleteMany({ where: { enrollmentId: id } });
+    await tx.bill.deleteMany({ where: { enrollmentId: id } });
+    await tx.enrollment.delete({ where: { id } });
+    await tx.bookingRequest.delete({ where: { id: c.bookingRequestId } });
+    const remaining = await tx.enrollment.count({
+      where: { studentId: c.studentId },
+    });
+    if (!remaining) await tx.student.delete({ where: { id: c.studentId } });
+    return [
+      {
+        enrollmentId: c.id,
+        studentCode: c.student.studentCode,
+        fullName: c.student.fullName,
+        phoneNumber: c.student.phoneNumber,
+        status: c.status,
+        startDate: c.startDate,
+        endDate: c.endDate,
+        slotId: c.currentSlotId,
+      },
+      { deleted: true },
+    ];
+  },
+  "delete",
+);
+action(
   "slots/block",
   async (tx, id, p) => {
     const blockedDate = date.parse(p.date);

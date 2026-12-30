@@ -333,6 +333,10 @@ h1 span {
   padding: 14px 4px;
   border: 1px solid #dfe6ed;
 }
+button.danger {
+  background: #b22939;
+  color: #ffffff;
+}
 .slot.plain {
   display: inline-flex;
   align-items: center;

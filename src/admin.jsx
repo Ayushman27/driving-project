@@ -687,7 +687,28 @@ export default function Admin({ run, logout }) {
                   fmt(c.endDate),
                   count(c, "Present") + "/15",
                   <Badge value={c.status} />,
-                  <button onClick={() => view(c)}>View Student</button>,
+                  <div className="row flex-nowrap">
+                    <button onClick={() => view(c)}>View Student</button>
+                    <button
+                      className="danger"
+                      onClick={() => {
+                        if (
+                          confirm(
+                            "Permanently delete " +
+                              c.student.fullName +
+                              " (" +
+                              c.student.studentCode +
+                              ", " +
+                              fmt(c.startDate) +
+                              ")? This removes the enrollment, attendance, booking and releases its slots. This cannot be undone.",
+                          )
+                        )
+                          act("enrollments/" + c.id, {}, "DELETE");
+                      }}
+                    >
+                      Delete
+                    </button>
+                  </div>,
                 ])}
               />
             </>

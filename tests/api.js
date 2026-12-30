@@ -328,6 +328,30 @@ try {
     0,
   );
   assert.equal(await db.enrollment.count({ where: { id: course.id } }), 1);
+  // Admin delete removes enrollment, attendance, reservations, booking and unshared student.
+  await call(student, "admin/enrollments/" + course.id, {}, "delete", 401);
+  await call(admin, "admin/enrollments/" + course.id, {}, "delete");
+  await call(admin, "admin/enrollments/" + course.id, {}, "delete", 404);
+  for (const model of ["attendance", "bill", "slotReservation"])
+    assert.equal(
+      await db[model].count({ where: { enrollmentId: course.id } }),
+      0,
+    );
+  assert.equal(await db.enrollment.count({ where: { id: course.id } }), 0);
+  assert.equal(
+    await db.bookingRequest.count({ where: { id: course.bookingRequestId } }),
+    0,
+  );
+  assert.equal(
+    await db.student.count({ where: { id: course.studentId } }),
+    0,
+  );
+  assert.equal(
+    await db.auditLog.count({
+      where: { entityId: course.id, action: "enrollments/:id" },
+    }),
+    1,
+  );
   const previous = process.env.ADMIN_PASSWORD,
     newPassword = randomUUID();
   const credentials = {
