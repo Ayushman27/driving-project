@@ -193,11 +193,6 @@ function App() {
                 </div>
               </div>
               <Slots {...{ date, onDate, slot, select }} plain />
-              {slot && (
-                <button onClick={() => open("New Booking")}>
-                  Book selected slot <ArrowRight />
-                </button>
-              )}
             </section>
             <footer id="contact">
               <h3>Contact the school admin</h3>

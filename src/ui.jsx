@@ -144,22 +144,23 @@ export function Slots({ date, onDate, slot, select, end, exclude, plain }) {
         <div className="slot-grid grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
           {slots
             .filter((s) => s.shift === shift)
-            .map((s) => (
-              <button
-                key={s.id}
-                title={plain ? undefined : s.status}
-                className={[
-                  "slot",
-                  slot === s.id ? "Selected" : plain ? "" : s.status,
-                ]
-                  .filter(Boolean)
-                  .join(" ")}
-                disabled={["Unavailable", "Booked"].includes(s.status)}
-                onClick={() => select(s.id)}
-              >
-                {range(s)}
-              </button>
-            ))}
+            .map((s) =>
+              plain ? (
+                <div key={s.id} className="slot plain">
+                  {range(s)}
+                </div>
+              ) : (
+                <button
+                  key={s.id}
+                  title={s.status}
+                  className={"slot " + (slot === s.id ? "Selected" : s.status)}
+                  disabled={["Unavailable", "Booked"].includes(s.status)}
+                  onClick={() => select(s.id)}
+                >
+                  {range(s)}
+                </button>
+              ),
+            )}
         </div>
       )}
       {!plain && (
