@@ -208,7 +208,9 @@ function Profile({ c, act }) {
       )}
       <History
         c={c}
-        markPresent={(id) => act("attendance/" + id + "/present")}
+        markPresent={(id, undo) =>
+          act("attendance/" + id + (undo ? "/undo" : "/present"))
+        }
       />
     </>
   );

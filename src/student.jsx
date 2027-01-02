@@ -255,17 +255,15 @@ export function History({ c, check, enteredToday, markPresent }) {
               value={upcoming && a.status === "Pending" ? "Upcoming" : a.status}
             />,
             markPresent &&
-            (a.status === "Present" ||
-              (c.status === "Active" &&
-                ["Pending", "Absent"].includes(a.status))) ? (
+            c.status === "Active" &&
+            ["Present", "Pending", "Absent"].includes(a.status) ? (
               <label className="flex items-center gap-2 min-h-11 cursor-pointer">
                 <input
                   type="checkbox"
                   className="w-5 h-5 min-h-0 accent-emerald-700"
                   aria-label={"Present for day " + a.dayNumber}
                   checked={a.status === "Present"}
-                  disabled={a.status === "Present"}
-                  onChange={() => markPresent(a.id)}
+                  onChange={() => markPresent(a.id, a.status === "Present")}
                 />
                 Present
               </label>
@@ -279,7 +277,7 @@ export function History({ c, check, enteredToday, markPresent }) {
       />
       <p>
         {markPresent
-          ? "Check Present to record a session immediately. Saved entries are locked."
+          ? "Check or uncheck Present to mark or undo attendance for an active course. Changes are audited."
           : "Attendance includes student check-ins and entries recorded by the school."}
       </p>
     </>

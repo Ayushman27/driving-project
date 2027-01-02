@@ -274,12 +274,57 @@ try {
   });
   await refresh();
   const mark = "admin/attendance/" + missed.entry.id + "/present";
+  const undoMark = "admin/attendance/" + missed.entry.id + "/undo";
   await call(student, mark, {}, "patch", 401);
   await call(admin, mark, {}, "patch");
   await call(admin, mark, {}, "patch", 409);
   assert.equal(
     await db.auditLog.count({ where: { entityId: missed.entry.id } }),
     1,
+  );
+  // Undo is strictly admin-only and reverts past Present -> Absent, clearing timestamp/dailyPhone.
+  await call(student, undoMark, {}, "patch", 401);
+  await assert.rejects(
+    db.attendance.update({
+      where: { id: missed.entry.id },
+      data: { status: "Absent", entryTimestamp: null },
+    }),
+  );
+  await call(admin, undoMark, {}, "patch");
+  await call(admin, undoMark, {}, "patch", 409);
+  const revertedMissed = await db.attendance.findUnique({
+    where: { id: missed.entry.id },
+  });
+  assert.equal(revertedMissed.status, "Absent");
+  assert.equal(revertedMissed.entryTimestamp, null);
+  assert.equal(revertedMissed.dailyPhone, null);
+  // Admin can re-mark Present after undo.
+  await call(admin, mark, {}, "patch");
+  // Admin can also mark and undo an upcoming Pending session back to Pending.
+  const futureRow = (
+    await db.attendance.findMany({
+      where: { enrollmentId: course.id, status: "Pending" },
+      orderBy: { dayNumber: "asc" },
+      take: 1,
+    })
+  )[0];
+  await call(admin, "admin/attendance/" + futureRow.id + "/present", {}, "patch");
+  await call(admin, "admin/attendance/" + futureRow.id + "/undo", {}, "patch");
+  const revertedFuture = await db.attendance.findUnique({
+    where: { id: futureRow.id },
+  });
+  assert.equal(revertedFuture.status, "Pending");
+  assert.equal(revertedFuture.entryTimestamp, null);
+  // Undoing a Completed course's attendance must be refused.
+  const completedEntry = completed.days.find(
+    (d) => d.entry.status === "Present",
+  ).entry;
+  await call(
+    admin,
+    "admin/attendance/" + completedEntry.id + "/undo",
+    {},
+    "patch",
+    409,
   );
   await call(admin, "admin/enrollments/" + course.id + "/cancel", {}, "patch");
   assert.equal(

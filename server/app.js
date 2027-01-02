@@ -557,10 +557,14 @@ action("attendance/:id/present", async (tx, id, body, adminId) => {
   z.object({}).strict().parse(body);
   const prior = await tx.attendance.findUniqueOrThrow({
     where: { id },
-    include: { course: { select: { status: true } } },
+    include: {
+      course: { select: { status: true } },
+      reservation: { select: { status: true } },
+    },
   });
   ensure(
     prior.course.status === "Active" &&
+      prior.reservation.status === "Reserved" &&
       ["Pending", "Absent"].includes(prior.status),
     "This session is already recorded or closed.",
   );
@@ -568,6 +572,25 @@ action("attendance/:id/present", async (tx, id, body, adminId) => {
   const updated = await tx.attendance.update({
     where: { id },
     data: { status: "Present" },
+  });
+  return [prior, updated];
+});
+action("attendance/:id/undo", async (tx, id, body, adminId) => {
+  z.object({}).strict().parse(body);
+  const prior = await tx.attendance.findUniqueOrThrow({
+    where: { id },
+    include: { course: { select: { status: true } } },
+  });
+  ensure(
+    prior.course.status === "Active" && prior.status === "Present",
+    "Only present sessions of an active course can be undone.",
+  );
+  const nextStatus =
+    prior.scheduledDate < now().slice(0, 10) ? "Absent" : "Pending";
+  await tx.$queryRaw`SELECT set_config('padmalaya.unmarking_admin',${adminId},true)`;
+  const updated = await tx.attendance.update({
+    where: { id },
+    data: { status: nextStatus, entryTimestamp: null, dailyPhone: null },
   });
   return [prior, updated];
 });
